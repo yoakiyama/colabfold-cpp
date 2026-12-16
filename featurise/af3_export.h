@@ -15,6 +15,7 @@
 #include <vector>
 
 #include "af3_extras.h"
+#include "boltz_method.h"
 #include "af3_weights.h"     // (dialectNamed: a family's own msaDepth)
 #include "ccd.h"
 #include "entries.h"
@@ -602,6 +603,7 @@ inline Af3Export exportAf3(const Args& args) {
   std::string familyName = args.option("family");
   if (familyName.empty()) throw std::runtime_error("--family=<model> names the dialect (a native export reads no manifest)");
   const FamilyFlags& D = familyFor(familyName);
+  const std::optional<int> methodId = boltzMethodOption(args.list, D.name);
 
   std::string sequence = upper(trimWs(args.option("sequence")));
   bool haveJob = !args.option("job").empty();
@@ -1199,6 +1201,11 @@ inline Af3Export exportAf3(const Args& args) {
   const auto sequencePositions = batch.residueIndex;
   batch.residueIndex = numberedResidues(batch, numbering.model);
   addBatch(E, batch, !D.chaiTokenEmbedding);
+  if (methodId) {
+    // Store the per-input override, so a resident model reads each request's method.
+    E.m("batch.methodId", *methodId);
+    out.said.push_back("Boltz-2 method conditioning: " + args.option("method") + " (id " + std::to_string(*methodId) + ")");
+  }
   E.i("batch.outputAsymId", batch.outputAsymId);
   if (D.chaiTokenEmbedding) addEsm2Inputs(E, batch, o);
   E.i("batch.contactClasses", af3ContactClasses(batch));
