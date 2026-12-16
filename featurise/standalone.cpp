@@ -188,6 +188,8 @@ TEMPLATES (up to four slots)
 FOLD
   --out=<path>             fold.pdb by default; a .cif name writes mmCIF
   --samples=N              diffusion samples per seed, ranked by AlphaFold 3's ranking score (1)
+  --max-parallel-samples=N  optional cap on diffusion samples per GPU for large ensembles
+                           default: unchanged automatic batching; the trunk is reused
   --seed=N | --seeds=a,b   the job's modelSeeds, else 42
   --recycles=N             trunk recycles, N+1 passes - N for Chai-1 (3)
   --recycle-tolerance=<A>  stop recycling once the prediction moves less than this
