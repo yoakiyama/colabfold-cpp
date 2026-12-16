@@ -155,6 +155,8 @@ INPUT
                            instead of fetching each from the RCSB; `fetch-weights ccd` downloads one into the weights
                            directory, which is then read by default
   --ccd-dir=<dir>          where components fetched from the RCSB are cached (default ~/.cache/localfold/ccd)
+  --method=<name>         Boltz-2 only: md, 'x-ray diffraction' (default), 'solution nmr', etc.
+                           MD conditions an ensemble; it does not specify physical time.
   --contacts=<file>        --model=helico's contact map: cf-mfold's contacts.json (its top L pairs) or text, a pair
                            a line, `i j` or `A:i B:j` [present|absent]; unlisted pairs unknown, |i-j| < 6 dropped
   --contacts-top=N         take the first N pairs of --contacts (a contacts.json: L, the residues)
@@ -188,6 +190,8 @@ TEMPLATES (up to four slots)
 FOLD
   --out=<path>             fold.pdb by default; a .cif name writes mmCIF
   --samples=N              diffusion samples per seed, ranked by AlphaFold 3's ranking score (1)
+  --max-parallel-samples=N  optional cap on diffusion samples per GPU for large ensembles
+                           default: unchanged automatic batching; the trunk is reused
   --seed=N | --seeds=a,b   the job's modelSeeds, else 42
   --recycles=N             trunk recycles, N+1 passes - N for Chai-1 (3)
   --recycle-tolerance=<A>  stop recycling once the prediction moves less than this
@@ -780,6 +784,8 @@ static int runSinglePort(Run& run, const std::string& port, bool cifInput,
 static int af3(Run& run, int (*fold)(int, char**), const char* argv0) {
   // (option(), not has(): has() matches a bare --flag, and each of these takes a value)
   if (!run.args.option("server").empty()) return af3Client(run);
+  // A client is checked against the server's model; other runs fail before fetching weights.
+  boltzMethodOption(run.list, familyFor(run.model).name);
   const bool serve = !run.args.option("serve").empty(), batch = !run.args.option("batch").empty();
   if (serve && batch) throw std::runtime_error("--serve and --batch are two ways to fold many jobs: one at a time");
   if (serve)
@@ -1026,7 +1032,7 @@ static int bioemu2(Run& run, int (*fold)(int, char**), const char* argv0) {
 // name rather than dropped - a template handed to ESMFold2 must not fold as though it were not there
 static const std::set<std::string>& readsInput(const std::string& port) {
   static const std::set<std::string> AF3 = {"job", "sequence", "a3m", "paired-a3m", "search", "search-templates", "template",
-                                            "template-search-chains", "kinds", "ligands", "smiles", "modify", "max-msa", "no-span-chains", "ccd",
+                                            "template-search-chains", "kinds", "ligands", "smiles", "modify", "max-msa", "no-span-chains", "ccd", "method",
                                             "contacts", "contacts-top", "mfold", "mfold-weights", "mfold-ensemble", "mfold-out",
                                             "max-template-date", "prepared"};   // (contacts: helico's alone - af3_export.h refuses the rest)
   static const std::set<std::string> AF2 = {"job", "sequence", "a3m", "paired-a3m", "search", "template", "template-search-chains",

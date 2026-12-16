@@ -100,7 +100,7 @@ namespace standalone {
 inline const std::set<std::string>& inputFlags() {
   static const std::set<std::string> s = {"job", "sequence", "a3m", "paired-a3m", "search", "search-templates", "template",
                                           "template-search-chains", "kinds", "ligands", "smiles", "modify", "max-msa",
-                                          "max-extra", "msa-mask", "template-pad", "no-span-chains", "ccd", "contacts",
+                                          "max-extra", "msa-mask", "template-pad", "no-span-chains", "ccd", "method", "contacts",
                                           "contacts-top", "mfold", "mfold-weights", "mfold-ensemble", "mfold-out",
                                           "max-template-date", "physicality", "prepared"};
   return s;
@@ -156,6 +156,10 @@ struct Run {
     home = args.option("weights-dir");          // where the weights are (fetched into it when absent)
     if (home.empty()) home = fetch::home();
     applyProcessFlags(args);                    // (--msa-server, --ccd-dir, --accept-model-terms: before any fetch or search)
+    // Other ports must refuse this Boltz-2 input flag before stripping input flags.
+    for (const auto& flag : list)
+      if ((flag == "--method" || flag.compare(0, 9, "--method=") == 0) && fetch::portOf(model) != "af3")
+        boltzMethodOption(list, model);
   }
   // the flags for the fold: the command's own, minus the featuriser's and this file's (--model, --weights-dir; and the shared
   // ones the caller names)
